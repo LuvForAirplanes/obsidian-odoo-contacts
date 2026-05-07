@@ -1,83 +1,81 @@
-# Obsidian Sample Plugin
+# Odoo Contacts — Obsidian Plugin
 
-This is a sample plugin for Obsidian (https://obsidian.md).
+Sync contacts from a self-hosted [Odoo 18](https://www.odoo.com/) instance into your Obsidian vault as Markdown notes.
 
-This project uses TypeScript to provide type checking and documentation.
-The repo depends on the latest plugin API (obsidian.d.ts) in TypeScript Definition format, which contains TSDoc comments describing what it does.
+## Features
 
-This sample plugin demonstrates some of the basic functionality the plugin API can do.
-- Adds a ribbon icon, which shows a Notice when clicked.
-- Adds a command "Open modal (simple)" which opens a Modal.
-- Adds a plugin setting tab to the settings page.
-- Registers a global click event and output 'click' to the console.
-- Registers a global interval which logs 'setInterval' to the console.
+- Authenticates to Odoo via JSON-RPC using your username and password (credentials stored locally in the vault's `data.json` and never sent anywhere but your own Odoo server).
+- Fetches all active `res.partner` records and writes each one as a Markdown note.
+- Synced fields: name, company (as a wikilink), job title, email, phone, mobile, address, and website — all stored in YAML frontmatter for use in Dataview, Obsidian Properties, etc.
+- Configurable sync folder (with autocomplete) and filename prefix (e.g. `[ODOO] John Doe.md`).
+- **Merge strategy** — on re-sync, everything above the `# Notes` heading is replaced with fresh data; anything you write below it is preserved.
+- Manual sync via command palette or ribbon icon, plus an optional auto-sync interval.
+- Built-in **Test connection** button in settings.
 
-## First time developing plugins?
+## Note format
 
-Quick starting guide for new plugin devs:
+```
+---
+odoo_id: 42
+last_synced: 2026-05-07T12:00:00.000Z
+company: "[[ODOO] Acme Corp]]"
+job_title: Sales Manager
+email: john@example.com
+phone: +1 234 567 890
+address: "123 Main St, Springfield, United States"
+website: https://example.com
+---
 
-- Check if [someone already developed a plugin for what you want](https://obsidian.md/plugins)! There might be an existing plugin similar enough that you can partner up with.
-- Make a copy of this repo as a template with the "Use this template" button (login to GitHub if you don't see it).
-- Clone your repo to a local development folder. For convenience, you can place this folder in your `.obsidian/plugins/your-plugin-name` folder.
-- Install NodeJS, then run `npm i` in the command line under your repo folder.
-- Run `npm run dev` to compile your plugin from `main.ts` to `main.js`.
-- Make changes to `main.ts` (or create new `.ts` files). Those changes should be automatically compiled into `main.js`.
-- Reload Obsidian to load the new version of your plugin.
-- Enable plugin in settings window.
-- For updates to the Obsidian API run `npm update` in the command line under your repo folder.
+# Notes
 
-## Releasing new releases
-
-- Update your `manifest.json` with your new version number, such as `1.0.1`, and the minimum Obsidian version required for your latest release.
-- Update your `versions.json` file with `"new-plugin-version": "minimum-obsidian-version"` so older versions of Obsidian can download an older version of your plugin that's compatible.
-- Create new GitHub release using your new version number as the "Tag version". Use the exact version number, don't include a prefix `v`. See here for an example: https://github.com/obsidianmd/obsidian-sample-plugin/releases
-- Upload the files `manifest.json`, `main.js`, `styles.css` as binary attachments. Note: The manifest.json file must be in two places, first the root path of your repository and also in the release.
-- Publish the release.
-
-> You can simplify the version bump process by running `npm version patch`, `npm version minor` or `npm version major` after updating `minAppVersion` manually in `manifest.json`.
-> The command will bump version in `manifest.json` and `package.json`, and add the entry for the new version to `versions.json`
-
-## Adding your plugin to the community plugin list
-
-- Check the [plugin guidelines](https://docs.obsidian.md/Plugins/Releasing/Plugin+guidelines).
-- Publish an initial version.
-- Make sure you have a `README.md` file in the root of your repo.
-- Make a pull request at https://github.com/obsidianmd/obsidian-releases to add your plugin.
-
-## How to use
-
-- Clone this repo.
-- Make sure your NodeJS is at least v16 (`node --version`).
-- `npm i` or `yarn` to install dependencies.
-- `npm run dev` to start compilation in watch mode.
-
-## Manually installing the plugin
-
-- Copy over `main.js`, `styles.css`, `manifest.json` to your vault `VaultFolder/.obsidian/plugins/your-plugin-id/`.
-
-## Improve code quality with eslint
-- [ESLint](https://eslint.org/) is a tool that analyzes your code to quickly find problems. You can run ESLint against your plugin to find common bugs and ways to improve your code. 
-- This project already has eslint preconfigured, you can invoke a check by running`npm run lint`
-- Together with a custom eslint [plugin](https://github.com/obsidianmd/eslint-plugin) for Obsidan specific code guidelines.
-- A GitHub action is preconfigured to automatically lint every commit on all branches.
-
-## Funding URL
-
-You can include funding URLs where people who use your plugin can financially support it.
-
-The simple way is to set the `fundingUrl` field to your link in your `manifest.json` file:
-
-```json
-{
-    "fundingUrl": "https://buymeacoffee.com"
-}
+Your personal notes go here and are never overwritten by sync.
 ```
 
-If you have multiple URLs, you can also do:
+## Installation
 
-```json
-{
-    "fundingUrl": {
+### Manual
+
+1. Run `npm install` then `npm run build` in the repo root.
+2. Copy `main.js`, `manifest.json`, and `styles.css` to:
+   ```
+   <Vault>/.obsidian/plugins/odoo-contacts/
+   ```
+3. Reload Obsidian and enable **Odoo Contacts** under **Settings → Community plugins**.
+
+## Configuration
+
+Open **Settings → Odoo Contacts** and fill in:
+
+| Setting | Description |
+|---|---|
+| Odoo URL | Base URL of your Odoo instance (e.g. `https://myodoo.com`) |
+| Database name | Odoo database name shown on the login screen |
+| Username | Your Odoo login email |
+| Password | Your Odoo password (stored locally only) |
+| Sync folder | Vault folder for contact notes — autocompletes existing folders |
+| Note prefix | Prefix prepended to every filename (e.g. `[ODOO]`) |
+| Auto-sync interval | Minutes between automatic syncs; `0` disables auto-sync |
+
+Click **Test** to verify the connection before your first sync.
+
+## Development
+
+```bash
+npm install       # install dependencies
+npm run dev       # watch mode (recompiles on save)
+npm run build     # production build with type-checking
+npm run lint      # ESLint
+```
+
+## Releasing
+
+1. Bump `version` in `manifest.json` and add an entry to `versions.json`.
+2. Create a GitHub release tagged with the exact version number (no leading `v`).
+3. Attach `main.js`, `manifest.json`, and `styles.css` as release assets.
+
+## License
+
+0-BSD
         "Buy Me a Coffee": "https://buymeacoffee.com",
         "GitHub Sponsor": "https://github.com/sponsors",
         "Patreon": "https://www.patreon.com/"
